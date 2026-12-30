@@ -3,8 +3,9 @@ const schemaOptions = require('./schemaOptions');
 
 const { ObjectId } = Schema.Types;
 
+// A missing startDate is reported by its own rule
 function isAfterStartDate(endDate) {
-  return endDate > this.startDate;
+  return !this.startDate || endDate > this.startDate;
 }
 
 const policySchema = new Schema(
