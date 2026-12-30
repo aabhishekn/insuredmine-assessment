@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+
+# Secrets and local settings
+.env
+
+# Generated files
+uploads/
+coverage/
+.DS_Store
+
+# Files shared by InsuredMine, not ours to publish
+/data-sheet*.csv
+/Jd*.pdf
