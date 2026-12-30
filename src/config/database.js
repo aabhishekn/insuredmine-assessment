@@ -8,4 +8,8 @@ async function connectDatabase() {
   });
 }
 
-module.exports = { connectDatabase };
+async function disconnectDatabase() {
+  await mongoose.disconnect();
+}
+
+module.exports = { connectDatabase, disconnectDatabase };

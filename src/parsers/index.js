@@ -10,4 +10,6 @@ function parseFile(filePath, extension) {
   return parsers[extension](filePath);
 }
 
-module.exports = { parseFile };
+const SUPPORTED_EXTENSIONS = Object.keys(parsers);
+
+module.exports = { parseFile, SUPPORTED_EXTENSIONS };

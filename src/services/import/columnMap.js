@@ -39,4 +39,15 @@ const COLUMN_MAP = {
 
 const DATE_COLUMNS = ['dob', 'policy_start_date', 'policy_end_date'];
 
-module.exports = { COLUMN_MAP, DATE_COLUMNS };
+const REQUIRED_COLUMNS = [
+  'policy_number',
+  'policy_start_date',
+  'policy_end_date',
+  'category_name',
+  'company_name',
+  'firstname',
+  'email',
+  'dob',
+];
+
+module.exports = { COLUMN_MAP, DATE_COLUMNS, REQUIRED_COLUMNS };
