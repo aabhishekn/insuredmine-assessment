@@ -48,4 +48,46 @@ async function findPoliciesByUsername(username) {
   return policies.map(toPolicyInfo);
 }
 
-module.exports = { findPoliciesByUsername };
+const dateToText = (field) => ({ $dateToString: { date: field, format: '%Y-%m-%d' } });
+
+// One result per user, with all their policies inside
+function getPoliciesByUser() {
+  return Policy.aggregate([
+    { $sort: { startDate: -1 } },
+    {
+      $group: {
+        _id: '$userId',
+        policyCount: { $sum: 1 },
+        totalPremium: { $sum: '$premiumAmount' },
+        policies: {
+          $push: {
+            policyNumber: '$policyNumber',
+            startDate: dateToText('$startDate'),
+            endDate: dateToText('$endDate'),
+            premiumAmount: '$premiumAmount',
+          },
+        },
+      },
+    },
+    {
+      $lookup: {
+        from: User.collection.name,
+        localField: '_id',
+        foreignField: '_id',
+        as: 'user',
+      },
+    },
+    { $unwind: '$user' },
+    {
+      $replaceWith: {
+        user: { firstname: '$user.firstname', email: '$user.email' },
+        policyCount: '$policyCount',
+        totalPremium: { $round: ['$totalPremium', 2] },
+        policies: '$policies',
+      },
+    },
+    { $sort: { policyCount: -1, 'user.firstname': 1 } },
+  ]);
+}
+
+module.exports = { findPoliciesByUsername, getPoliciesByUser };

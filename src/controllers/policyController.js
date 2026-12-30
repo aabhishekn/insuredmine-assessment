@@ -9,4 +9,8 @@ async function searchPolicies(req, res) {
   res.json(await policyService.findPoliciesByUsername(username.trim()));
 }
 
-module.exports = { searchPolicies };
+async function aggregatePolicies(req, res) {
+  res.json(await policyService.getPoliciesByUser());
+}
+
+module.exports = { searchPolicies, aggregatePolicies };
