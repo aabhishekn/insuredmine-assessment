@@ -8,7 +8,14 @@ const Carrier = require('../src/models/Carrier');
 const User = require('../src/models/User');
 const Policy = require('../src/models/Policy');
 const { connectDatabase, clearDatabase, cleanUpDatabase } = require('./helpers/database');
-const { CSV_FILE, XLSX_FILE, uploadFile, uploadChangedRow } = require('./helpers/upload');
+const {
+  CSV_FILE,
+  XLSX_FILE,
+  BLANK_ROW_CSV_FILE,
+  BLANK_ROW_XLSX_FILE,
+  uploadFile,
+  uploadChangedRow,
+} = require('./helpers/upload');
 
 const SAMPLE_COUNTS = { agents: 2, accounts: 2, lobs: 3, carriers: 2, users: 3, policies: 4 };
 
@@ -59,6 +66,23 @@ describe('POST /api/upload', () => {
     expect(await Policy.countDocuments({ userId: users[0]._id })).to.equal(3);
   });
 
+  // Each pair looks the same on screen but is stored with different characters
+  const lookAlikeNames = [
+    ['an accented letter', 'Jos\u00e9 Cruz', 'Jose\u0301 Cruz'],
+    ['a non-breaking space', 'Maya Iyer', 'Maya\u00a0Iyer'],
+  ];
+
+  for (const [description, firstName, secondName] of lookAlikeNames) {
+    it(`links policies to one user when the name has ${description}`, async () => {
+      await uploadChangedRow({ 'Maya Iyer,': `${firstName},` }).expect(200);
+      await uploadChangedRow({ 'Maya Iyer,': `${secondName},`, 'POL-001': 'POL-002' }).expect(200);
+
+      const users = await User.find();
+      expect(users).to.have.lengthOf(1);
+      expect(await Policy.countDocuments({ userId: users[0]._id })).to.equal(2);
+    });
+  }
+
   it('updates changed values but does not erase saved ones with blanks', async () => {
     await uploadFile(CSV_FILE).expect(200);
     await uploadChangedRow({ '100.10': '999', 'Ravi Das': '' }).expect(200);
@@ -82,6 +106,15 @@ describe('POST /api/upload', () => {
     });
     expect(await Policy.countDocuments()).to.equal(0);
   });
+
+  for (const [type, file] of [['CSV', BLANK_ROW_CSV_FILE], ['XLSX', BLANK_ROW_XLSX_FILE]]) {
+    it(`reports the real row number after a blank row in a ${type} file`, async () => {
+      const response = await uploadFile(file).expect(200);
+
+      expect(response.body.totalRows).to.equal(2);
+      expect(response.body.errors).to.deep.equal([{ row: 4, reasons: ['email is required'] }]);
+    });
+  }
 
   const rejectedFiles = [
     ['an unsupported file type', 'text', 'notes.pdf', 'Only .csv and .xlsx files are allowed'],

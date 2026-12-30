@@ -8,8 +8,6 @@ const { mapRow } = require('./rowMapper');
 const { findRowErrors } = require('./rowValidator');
 const { buildKey, saveRecords, findIds } = require('./recordSaver');
 
-const FIRST_DATA_ROW = 2; // row 1 of the sheet is the header
-
 // Records a policy points to, and the policy field that stores each id
 const LINKED_RECORDS = [
   { name: 'agent', Model: Agent, keyFields: ['name'], idField: 'agentId' },
@@ -23,12 +21,12 @@ async function splitByValidity(rows) {
   const validRows = [];
   const errors = [];
 
-  for (const [index, row] of rows.entries()) {
-    const mappedRow = mapRow(row);
+  for (const { rowNumber, cells } of rows) {
+    const mappedRow = mapRow(cells);
     const reasons = await findRowErrors(mappedRow);
 
     if (reasons.length === 0) validRows.push(mappedRow);
-    else errors.push({ row: index + FIRST_DATA_ROW, reasons });
+    else errors.push({ row: rowNumber, reasons });
   }
 
   return { validRows, errors };

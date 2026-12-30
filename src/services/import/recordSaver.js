@@ -1,6 +1,6 @@
 const { collation } = require('../../models/schemaOptions');
 
-// Same text in a different case gives the same key, matching the database rule
+// Same text in a different case gives the same key
 function buildKey(record, keyFields) {
   const values = keyFields.map((field) => {
     const value = record[field];
@@ -20,15 +20,15 @@ function mergeDuplicates(records, keyFields) {
   return [...uniqueRecords.values()];
 }
 
+function buildFilter(record, keyFields) {
+  return Object.fromEntries(keyFields.map((field) => [field, record[field]]));
+}
+
 // Updates the record if its key exists, otherwise inserts it
 function toUpsert(record, keyFields) {
-  const filter = {};
+  const filter = buildFilter(record, keyFields);
   const changes = { ...record };
-
-  for (const field of keyFields) {
-    filter[field] = record[field];
-    delete changes[field];
-  }
+  for (const field of keyFields) delete changes[field];
 
   return { updateOne: { filter, update: { $set: changes }, upsert: true, collation } };
 }
@@ -43,15 +43,17 @@ async function saveRecords(Model, records, keyFields) {
   await Model.bulkWrite(operations, { ordered: false });
 }
 
-// Returns a Map of record key -> _id
+// Returns a Map of record key -> _id.
+// MongoDB does the matching, because it treats more characters as equal than JavaScript does.
 async function findIds(Model, records, keyFields) {
-  const [firstField] = keyFields;
-  const values = [...new Set(records.map((record) => record[firstField]))];
-  const documents = await Model.find({ [firstField]: { $in: values } })
-    .select(keyFields)
-    .lean();
+  const entries = await Promise.all(
+    mergeDuplicates(records, keyFields).map(async (record) => {
+      const { _id } = await Model.findOne(buildFilter(record, keyFields)).select('_id').lean();
+      return [buildKey(record, keyFields), _id];
+    }),
+  );
 
-  return new Map(documents.map((document) => [buildKey(document, keyFields), document._id]));
+  return new Map(entries);
 }
 
 module.exports = { buildKey, saveRecords, findIds };

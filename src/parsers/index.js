@@ -6,6 +6,7 @@ const parsers = {
   '.xlsx': parseXlsx,
 };
 
+// Returns [{ rowNumber, cells }], without blank rows
 function parseFile(filePath, extension) {
   return parsers[extension](filePath);
 }

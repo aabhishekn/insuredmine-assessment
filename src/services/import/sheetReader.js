@@ -15,7 +15,7 @@ async function readSheetRows(filePath, extension) {
   const rows = await parseOrReject(filePath, extension);
   if (rows.length === 0) throw new HttpError(400, 'File has no data rows');
 
-  const missingColumns = REQUIRED_COLUMNS.filter((column) => !(column in rows[0]));
+  const missingColumns = REQUIRED_COLUMNS.filter((column) => !(column in rows[0].cells));
   if (missingColumns.length > 0) {
     throw new HttpError(400, `Missing columns: ${missingColumns.join(', ')}`);
   }
