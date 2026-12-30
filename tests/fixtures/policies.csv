@@ -1,0 +1,5 @@
+agent,userType,policy_mode,producer,policy_number,premium_amount,policy_type,company_name,category_name,policy_start_date,policy_end_date,csr,account_name,email,gender,firstname,city,account_type,phone,address,state,zip,dob
+Asha Rao,Active Client,12,Pia Sen,POL-001,100.10,Single,Sunrise Insurance,Personal Auto,2024-01-01,2025-01-01,Ravi Das,Maya Iyer Family,maya@example.com,Female,Maya Iyer,Pune,Personal,555-0101,1 Test Street,MH,02134,1990-05-10
+Asha Rao,Active Client,12,Pia Sen,POL-002,200.20,Single,"Moonlight Mutual, Inc.",Homeowners,2025-01-01,2026-01-01,Ravi Das,Maya Iyer Family,maya@example.com,Female,Maya Iyer,Pune,Personal,555-0101,1 Test Street,MH,02134,1990-05-10
+Neel Shah,Active Client,6,Pia Sen,POL-003,50,Single,Sunrise Insurance,Personal Auto,2024-03-01,2024-09-01,Ravi Das,Shared Account,shared@example.com,,Kiran Patil,Pune,Personal,555-0102,2 Test Street,MH,411001,1985-08-20
+Neel Shah,Active Client,6,Pia Sen,POL-004,75.5,Single,Sunrise Insurance,Renters,2024-04-01,2024-10-01,Ravi Das,Shared Account,shared@example.com,Male,Rohan Mehta,Pune,Personal,555-0102,2 Test Street,MH,411001,1979-12-31
