@@ -8,7 +8,9 @@
   "scripts": {
     "start": "node --env-file=.env src/monitor.js",
     "dev": "node --watch --env-file=.env src/server.js",
-    "test": "node --env-file=.env.test node_modules/mocha/bin/mocha.js"
+    "test": "node --env-file=.env.test node_modules/mocha/bin/mocha.js tests/*.test.js",
+    "test:task1": "node --env-file=.env.test node_modules/mocha/bin/mocha.js tests/upload.test.js tests/policies.test.js",
+    "test:task2": "node --env-file=.env.test node_modules/mocha/bin/mocha.js tests/monitor.test.js tests/messages.test.js"
   },
   "engines": {
     "node": ">=20.19"
