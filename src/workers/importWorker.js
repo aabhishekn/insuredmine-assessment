@@ -10,7 +10,7 @@ async function runImport() {
   // A worker cannot share the main thread's connection, so it opens its own
   await connectDatabase();
   try {
-    parentPort.postMessage(await importRows(rows));
+    parentPort.postMessage({ result: await importRows(rows) });
   } finally {
     await disconnectDatabase();
   }

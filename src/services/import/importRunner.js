@@ -8,7 +8,10 @@ function runImportInWorker(filePath, extension) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(WORKER_FILE, { workerData: { filePath, extension } });
 
-    worker.once('message', resolve);
+    worker.on('message', ({ result }) => {
+      // Node sends its own messages here when it runs with --watch
+      if (result) resolve(result);
+    });
     worker.once('error', reject);
     // Has no effect if a result or an error already arrived
     worker.once('exit', (code) => reject(new Error(`Import worker stopped with code ${code}`)));

@@ -9,11 +9,12 @@ async function uploadPolicies(req, res) {
   const { path: filePath, originalname } = req.file;
   const extension = path.extname(originalname).toLowerCase();
 
-  try {
-    res.json(await runImportInWorker(filePath, extension));
-  } finally {
-    await fs.rm(filePath, { force: true });
-  }
+  // The temporary file is deleted before responding, even if the import fails
+  const summary = await runImportInWorker(filePath, extension).finally(() =>
+    fs.rm(filePath, { force: true }),
+  );
+
+  res.json(summary);
 }
 
 module.exports = { uploadPolicies };
