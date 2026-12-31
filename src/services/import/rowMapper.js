@@ -1,14 +1,9 @@
+const { isRealDate } = require('../../utils/date');
 const { COLUMN_MAP, DATE_COLUMNS } = require('./columnMap');
 
 const INVALID_DATE = new Date(NaN);
 
-// Accepts only real dates in YYYY-MM-DD format.
-// JavaScript turns 2027-02-30 into 2 March, so the result is compared with the input.
-function parseDate(text) {
-  const date = new Date(`${text}T00:00:00Z`);
-  const isValid = !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
-  return isValid ? date : INVALID_DATE;
-}
+const parseDate = (text) => (isRealDate(text) ? new Date(text) : INVALID_DATE);
 
 // Blank values are left out, so they never overwrite saved data
 function pickFields(row, fields) {
