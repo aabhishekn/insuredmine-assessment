@@ -1,0 +1,125 @@
+{
+  "info": {
+    "name": "Policy Management API",
+    "description": "Start the server with `npm start`, then run the requests from top to bottom.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    }
+  ],
+  "item": [
+    {
+      "name": "Upload a sheet",
+      "request": {
+        "method": "POST",
+        "description": "Choose a .csv or .xlsx file in the `file` field. A sample is in tests/fixtures/policies.csv.",
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": "tests/fixtures/policies.csv"
+            }
+          ]
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/upload",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "upload"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Search policies by username",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/policies/search?username=Maya Iyer",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "policies",
+            "search"
+          ],
+          "query": [
+            {
+              "key": "username",
+              "value": "Maya Iyer"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Policies grouped by user",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/api/policies/aggregate",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "policies",
+            "aggregate"
+          ]
+        }
+      }
+    },
+    {
+      "name": "Schedule a message",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Picks a time two minutes from now, in Indian time",
+              "const INDIA_OFFSET_MS = 5.5 * 60 * 60 * 1000;",
+              "const TWO_MINUTES_MS = 2 * 60 * 1000;",
+              "const [day, time] = new Date(Date.now() + INDIA_OFFSET_MS + TWO_MINUTES_MS).toISOString().split('T');",
+              "",
+              "pm.collectionVariables.set('day', day);",
+              "pm.collectionVariables.set('time', time.slice(0, 5));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "description": "The message is inserted into the `messages` collection at this day and time.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"message\": \"Policy renewal due\",\n  \"day\": \"{{day}}\",\n  \"time\": \"{{time}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/messages",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "messages"
+          ]
+        }
+      }
+    }
+  ]
+}

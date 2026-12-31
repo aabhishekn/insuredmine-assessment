@@ -1,6 +1,9 @@
 # Policy Management API
 
-Imports an insurance policy sheet (CSV or XLSX) into MongoDB, then lets you search and summarise the policies.
+- Imports an insurance policy sheet (CSV or XLSX) into MongoDB using a worker thread
+- Searches policies by username, and groups policies by user
+- Inserts a message into the database at a chosen day and time
+- Watches the server's CPU and restarts it at 70% usage
 
 Built with Node.js, Express, MongoDB and Mongoose.
 
@@ -15,9 +18,13 @@ docker compose up -d
 npm start
 ```
 
-The server runs on http://localhost:3000. If you use your own MongoDB, set `MONGO_URI` in `.env`.
+The server runs on http://localhost:3000. `npm start` also starts the CPU monitor; `npm run dev` runs only the server and reloads it when a file changes.
+
+If you use your own MongoDB, set `MONGO_URI` in `.env`.
 
 ## APIs
+
+To try them in Postman, import `postman_collection.json`.
 
 ### Upload a sheet
 
@@ -49,6 +56,26 @@ curl "http://localhost:3000/api/policies/search?username=Maya%20Iyer"
 curl http://localhost:3000/api/policies/aggregate
 ```
 
+### Schedule a message
+
+`POST /api/messages`: inserts the message into the `messages` collection at the given day and time (Indian time, 24-hour format).
+
+```bash
+curl -X POST http://localhost:3000/api/messages \
+  -H "Content-Type: application/json" \
+  -d '{ "message": "Policy renewal due", "day": "2030-01-05", "time": "10:30" }'
+```
+
+To see the inserted messages:
+
+```bash
+docker compose exec mongodb mongosh insuredmine --eval "db.messages.find()"
+```
+
+### Errors
+
+Errors look like `{ "error": "username is required" }`, with status 400 (wrong input), 404 (not found), 413 (file too large) or 500.
+
 ## How the upload works
 
 1. Multer saves the file to a temporary folder.
@@ -57,6 +84,29 @@ curl http://localhost:3000/api/policies/aggregate
 4. The worker sends the counts back, the API responds and the temporary file is deleted.
 
 Reading and checking a large file is heavy work. In a worker thread, it does not block other requests.
+
+## How the CPU monitor works
+
+1. `npm start` runs the monitor, which starts the server as a separate process.
+2. Every second, the monitor reads the server's CPU usage and prints it.
+3. After three readings in a row of 70% or more, it restarts the server.
+4. The server gets time to finish running requests. If it is stuck, it is forced to stop after 12 seconds.
+
+The monitor is a separate process because a server stuck at 100% CPU cannot check or restart itself.
+
+To see a restart, stop the running server and start it with an artificial CPU load:
+
+```bash
+node --env-file=.env --require ./tests/helpers/highCpu.js src/monitor.js
+```
+
+## How scheduled messages work
+
+1. The API saves the message in `scheduledmessages` with the status `pending`.
+2. Every second, the server looks for pending messages that are due.
+3. It inserts them into `messages` and marks them as `done`.
+
+The schedule is stored in the database, so a restart does not lose it. If the server is down at the chosen time, the message is inserted when it starts again. Both records share the same id, so a message is never inserted twice.
 
 ## Database
 
@@ -68,8 +118,10 @@ Reading and checking a large file is heavy work. In a worker thread, it does not
 | `carriers` | Insurance company | `companyName` |
 | `users` | Customer details | `firstname` + `email` + `dob` |
 | `policies` | Policy details and the ids of the five records above | `policyNumber` |
+| `scheduledmessages` | Messages waiting for their time | |
+| `messages` | Messages inserted at their time | |
 
-Records are updated if they already exist and inserted if not, so uploading the same file again creates no duplicates.
+Imported records are updated if they already exist and inserted if not, so uploading the same file again creates no duplicates.
 
 ## Assumptions
 
@@ -80,6 +132,8 @@ Records are updated if they already exist and inserted if not, so uploading the 
 - **Extra columns:** city, account type, premium, policy mode, policy type, producer and CSR are stored as optional fields. Columns that are empty in every row are ignored.
 - **Blank values:** a blank cell never erases a value that is already saved.
 - **Dates:** must be in `YYYY-MM-DD` format, as in the sheet.
+- **70% CPU:** means 70% of one CPU core, because JavaScript mainly runs on one core. Three readings in a row are needed, so a short spike does not restart the server.
+- **Day and time:** `day` is a full date, because a weekday name would not say which week. The time is Indian time, and must be in the future.
 
 ## Tests
 
@@ -97,11 +151,13 @@ src/
   models/        Mongoose schemas
   routes/        URLs
   controllers/   request and response handling
-  services/      business logic (import, search, aggregation)
+  services/      business logic (import, policies, messages, monitor)
   parsers/       CSV and XLSX readers
   workers/       worker thread for the import
   middlewares/   file upload, error handling
   utils/         shared helpers
+  server.js      starts the server and the message scheduler
+  monitor.js     starts the server and watches its CPU
 tests/
 ```
 
