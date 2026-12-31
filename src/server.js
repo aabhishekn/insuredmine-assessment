@@ -1,5 +1,6 @@
 const app = require('./app');
 const { connectDatabase, disconnectDatabase } = require('./config/database');
+const { startScheduler } = require('./services/messages/messageScheduler');
 
 const { PORT } = process.env;
 const FINISH_REQUESTS_WITHIN_MS = 10_000;
@@ -25,6 +26,7 @@ function stopServer(server) {
 async function startServer() {
   await connectDatabase();
   console.log('MongoDB connected');
+  startScheduler();
 
   const server = app.listen(PORT, (error) => {
     if (error) throw error;
